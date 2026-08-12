@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - run: go test ./...
+      - run: |
+          mkdir dist
+          for GOOS in linux darwin windows; do
+            for GOARCH in amd64 arm64; do
+              [ "$GOOS" = "windows" ] && [ "$GOARCH" = "arm64" ] && continue
+              EXT=""
+              [ "$GOOS" = "windows" ] && EXT=".exe"
+              GOOS=$GOOS GOARCH=$GOARCH go build -o "dist/serfix-${GOOS}-${GOARCH}${EXT}"
+            done
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/serfix-*
+          generate_release_notes: true
